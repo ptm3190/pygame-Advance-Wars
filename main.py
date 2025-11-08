@@ -28,7 +28,7 @@ def end_turn():
     print(f"{turn}日目 開始！！")
 
 
-# ユニットの移動範囲を計算しマス目を青色に塗るメソッド
+# ユニットの移動範囲を計算し青色に塗るメソッド
 def drawMoveRange(unit):
     # move_rangeに応じて上下左右に範囲を広げる
     for dx in range(-unit.move_range, unit.move_range + 1):
@@ -47,6 +47,22 @@ def drawMoveRange(unit):
                     )
 
 
+# クリック先が移動可能かを判定するメソッド
+def can_move_to(unit, tx, ty):
+    cols = SCREEN_WIDTH // CELL_SIZE
+    rows = SCREEN_HEIGHT // CELL_SIZE
+    # 境界チェック　：　グリッド境界内かどうか
+    if not (0 <= tx < cols and 0 <= ty < rows):
+        return False
+    # 距離チェック　：　マンハッタン距離での移動範囲を超えているか
+    if abs(tx - unit.x) + abs(ty - unit.y) > unit.move_range:
+        return False
+    # マス占有チェック　：　他ユニットがそのマスにいるか
+    for u in units:
+        if u is not unit and u.x == tx and u.y == ty:
+            return False
+    return True
+
 # TODO ユニットのメニュー画面を表示させる処理
 # def showUnitMenu():
 
@@ -62,38 +78,48 @@ while running:
 
         # イベントタイプが、KEYDOWNイベントであるなら
         elif event.type == pygame.KEYDOWN:
+            # ESCキーを押したら　→　ゲームを終了
             if event.key == pygame.K_ESCAPE:
                 running = False
+            # SPACEキーを押したら　→　ターンを終了
             elif event.key == pygame.K_SPACE:
                 end_turn()
-            # TABキーを押したら　→　selected_indexを計算して次のユニットを特定
+                
+            # TABキーを押したら　→　selected_indexを計算して次のユニットを選択
             elif event.key == pygame.K_TAB:
                 selected_index = (selected_index + 1) % len(units)
 
-        # TODO ユニットをクリックしたら、ユニットの移動範囲を表示させる
-        # ①ユニット描画されているマス目をクリックするとイベント発生する
-        # ②クリックしたユニットの移動範囲を青く塗りつぶす
+        # 左クリック：ユニット選択 or 選択ユニットの移動
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            # クリックしたユニットの現在地を取得
+            # クリック位置(ピクセル座標)を取得
             ux, uy = event.pos
-
-            # マス目に対応するように位置情報を変換
+            # グリッド座標に変換
             nux, nuy = ux // CELL_SIZE, uy // CELL_SIZE
 
-            # クリックした場所にユニットがいるか調べる
+            # クリック位置にユニットがいるか探索
             clicked_unit = None
             for i, unit in enumerate(units):
                 if unit.is_clicked(nux, nuy):
                     clicked_unit = i
                     break
             
-            # ユニットを選択状態にする
             if clicked_unit is not None:
-                selected_index = clicked_unit   #ここでselected_indexが書き換わる
-                show_move_range_flg = True   # 移動範囲表示フラグを立てる
+                # ユニット選択＆移動範囲表示
+                selected_index = clicked_unit
+                show_move_range_flg = True
                 print(f"ユニット{selected_index} を選択中")
             else:
-                show_move_range_flg = False
+                # 空きマスをクリック → 移動試行
+                sel_unit = units[selected_index]
+                if show_move_range_flg and not sel_unit.moved and can_move_to(sel_unit, nux, nuy):
+                    sel_unit.x = nux
+                    sel_unit.y = nuy
+                    sel_unit.moved = True
+                    show_move_range_flg = False
+                    print(f"ユニット{selected_index} を ({nux}, {nuy}) に移動")
+                else:
+                    # 無効クリックなら範囲表示解除
+                    show_move_range_flg = False
 
     # COLOR_BGに塗りつぶす
     screen.fill(COLOR_BG)

@@ -92,31 +92,47 @@ while running:
         # 左クリック：ユニット選択 or 選択ユニットの移動
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             # クリック位置(ピクセル座標)を取得
-            ux, uy = event.pos
-            # グリッド座標に変換
-            nux, nuy = ux // CELL_SIZE, uy // CELL_SIZE
+            pixel_x, pixel_y = event.pos
 
-            # クリック位置にユニットがいるか探索
+            # グリッド座標に変換
+            grid_x, grid_y = pixel_x // CELL_SIZE, pixel_y // CELL_SIZE
+
+            # クリックしたユニットのインデックスを格納する変数を初期化
             clicked_unit = None
+            
+            # クリックしたユニットのインデックスを取得
+            # TODO 毎回ループさせるのは非効率なので、クリックしたユニットのインデックスを取得するメソッドを作成する　 → dictionaryで管理する?
             for i, unit in enumerate(units):
-                if unit.is_clicked(nux, nuy):
+                if unit.is_clicked(grid_x, grid_y):
+
+                    # クリックしたユニットのインデックスを取得
                     clicked_unit = i
+
+                    # クリックしたユニットのインデックスを取得したらループを抜ける
                     break
             
+            # クリックしたユニットが存在する場合
             if clicked_unit is not None:
+                
                 # ユニット選択＆移動範囲表示
                 selected_index = clicked_unit
+                
+                # 移動範囲表示フラグを立てる
                 show_move_range_flg = True
+
                 print(f"ユニット{selected_index} を選択中")
+
             else:
                 # 空きマスをクリック → 移動試行
-                sel_unit = units[selected_index]
-                if show_move_range_flg and not sel_unit.moved and can_move_to(sel_unit, nux, nuy):
-                    sel_unit.x = nux
-                    sel_unit.y = nuy
-                    sel_unit.moved = True
+                selected_unit = units[selected_index]
+                
+                # 移動範囲表示フラグが立っていて、ユニットが移動していない場合、移動可能かを判定
+                if show_move_range_flg and not selected_unit.moved and can_move_to(selected_unit, grid_x, grid_y):
+                    selected_unit.x = grid_x
+                    selected_unit.y = grid_y
+                    selected_unit.moved = True
                     show_move_range_flg = False
-                    print(f"ユニット{selected_index} を ({nux}, {nuy}) に移動")
+                    print(f"ユニット{selected_index} を ({grid_x}, {grid_y}) に移動")
                 else:
                     # 無効クリックなら範囲表示解除
                     show_move_range_flg = False
